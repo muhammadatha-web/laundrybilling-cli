@@ -1,6 +1,6 @@
 # LAUNDRY — Laundry Billing CLI
 
-Aplikasi berbasis konsol (terminal) menggunakan **TypeScript** untuk mengelola data pelanggan dan tagihan transaksi laundry (Create, Read, Update, Delete, dan Search).
+A console-based (terminal) application built with TypeScript to manage customer data and laundry transaction bills, supporting CRUD (Create, Read, Update, Delete) and Search functionality.
 
 ## Informasi Kelompok
 - **Mata Kuliah**: Fundamentals of Programming (UAS)
