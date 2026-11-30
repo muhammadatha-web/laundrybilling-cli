@@ -1,14 +1,8 @@
 // ============================================================================
 // APLIKASI KONSOL LAUNDRY BILLING CLI
-// Fitur: Update & Search Order
-// Dikerjakan oleh: Nazmi Nabila Hermawan
-// Mata Kuliah: Dasar Pemrograman (UAS - Proyek Tim Kelompok 9 / T1-A)
+// Fitur: Create & Delete Order (Naila)
+// Kelompok 9 / T1-A - Dasar Pemrograman
 // ============================================================================
-
-declare const process: {
-  stdin: unknown;
-  stdout: unknown;
-};
 
 declare const require: (moduleName: string) => {
   createInterface(options: { input: unknown; output: unknown }): {
@@ -16,7 +10,7 @@ declare const require: (moduleName: string) => {
     close(): void;
   };
 };
-
+declare const process: { stdin: unknown; stdout: unknown };
 const readline = require('readline');
 
 // 1. STRUKTUR DATA (INTERFACE)
@@ -30,7 +24,7 @@ export interface LaundryOrder {
   status: 'Menunggu' | 'Diproses' | 'Selesai' | 'Diambil';
 }
 
-// Data awal (Mock Data) untuk keperluan pengujian fitur Search & Update
+// Data awal sementara untuk pengujian Create & Delete
 export const laundryOrders: LaundryOrder[] = [
   {
     id: 'ORD-001',
@@ -52,6 +46,12 @@ export const laundryOrders: LaundryOrder[] = [
   },
 ];
 
+const SERVICE_PRICES: Record<LaundryOrder['serviceType'], number> = {
+  'Cuci Komplit': 7000,
+  'Cuci Kering': 6000,
+  'Setrika Saja': 5000,
+};
+
 const rl = readline.createInterface({
   input: process.stdin,
   output: process.stdout,
@@ -61,45 +61,95 @@ function askQuestion(query: string): Promise<string> {
   return new Promise((resolve) => rl.question(query, resolve));
 }
 
-// ============================================================================
-// FITUR SEARCH (Pencarian Pesanan)
-// ============================================================================
-export async function searchLaundryOrder(): Promise<void> {
-  console.log('\n--------------------------------------------------');
-  console.log('         --- CARI PESANAN LAUNDRY ---             ');
-  console.log('--------------------------------------------------');
-
-  const keyword = (await askQuestion('Masukkan ID atau Nama Pelanggan: ')).trim();
-
-  if (!keyword) {
-    console.log('⚠️ Input pencarian tidak boleh kosong.');
-    return;
+function generateOrderId(): string {
+  let maxNum = 0;
+  for (const order of laundryOrders) {
+    const match = order.id.match(/ORD-(\d+)/i);
+    if (match) {
+      const num = parseInt(match[1], 10);
+      if (num > maxNum) maxNum = num;
+    }
   }
-
-  const results = laundryOrders.filter(
-    (order) =>
-      order.id.toLowerCase().includes(keyword.toLowerCase()) ||
-      order.customerName.toLowerCase().includes(keyword.toLowerCase())
-  );
-
-  if (results.length === 0) {
-    console.log(`❌ Pesanan dengan kata kunci "${keyword}" tidak ditemukan.`);
-  } else {
-    console.log(`\n✅ Ditemukan ${results.length} data pesanan:`);
-    console.table(results);
-  }
+  return `ORD-${String(maxNum + 1).padStart(3, '0')}`;
 }
 
 // ============================================================================
-// FITUR UPDATE (Pembaruan Status / Detail Pesanan)
+// FITUR CREATE (Tambah Pesanan - Fitur Naila)
 // ============================================================================
-export async function updateLaundryOrder(): Promise<void> {
+export async function createLaundryOrder(): Promise<void> {
   console.log('\n--------------------------------------------------');
-  console.log('        --- UBAH DATA PESANAN LAUNDRY ---         ');
+  console.log('         --- TAMBAH PESANAN LAUNDRY ---           ');
   console.log('--------------------------------------------------');
 
-  const idInput = (await askQuestion('Masukkan ID Pesanan yang ingin diubah (cth: ORD-001): ')).trim();
+  const customerName = (await askQuestion('Masukkan Nama Pelanggan: ')).trim();
+  if (!customerName) {
+    console.log('⚠️ Nama pelanggan tidak boleh kosong.');
+    return;
+  }
 
+  console.log('\nPilih Jenis Layanan:');
+  console.log('1. Cuci Komplit (Rp 7.000/kg)');
+  console.log('2. Cuci Kering   (Rp 6.000/kg)');
+  console.log('3. Setrika Saja  (Rp 5.000/kg)');
+
+  const serviceChoice = (await askQuestion('Masukkan pilihan layanan (1-3): ')).trim();
+  let serviceType: LaundryOrder['serviceType'] | null = null;
+
+  switch (serviceChoice) {
+    case '1':
+      serviceType = 'Cuci Komplit';
+      break;
+    case '2':
+      serviceType = 'Cuci Kering';
+      break;
+    case '3':
+      serviceType = 'Setrika Saja';
+      break;
+    default:
+      console.log('⚠️ Pilihan layanan tidak valid.');
+      return;
+  }
+
+  const weightRaw = (await askQuestion('Masukkan Berat Cucian (kg): ')).trim().replace(',', '.');
+  const weightKg = Number(weightRaw);
+
+  if (!Number.isFinite(weightKg) || weightKg <= 0) {
+    console.log('⚠️ Berat cucian harus berupa angka lebih dari 0.');
+    return;
+  }
+
+  const pricePerKg = SERVICE_PRICES[serviceType];
+  const totalPrice = weightKg * pricePerKg;
+  const newOrder: LaundryOrder = {
+    id: generateOrderId(),
+    customerName,
+    serviceType,
+    weightKg,
+    pricePerKg,
+    totalPrice,
+    status: 'Menunggu',
+  };
+
+  laundryOrders.push(newOrder);
+
+  console.log(`\n✅ Pesanan baru berhasil ditambahkan dengan ID "${newOrder.id}"!`);
+  console.table([newOrder]);
+}
+
+// ============================================================================
+// FITUR DELETE (Hapus Pesanan - Fitur Naila)
+// ============================================================================
+export async function deleteLaundryOrder(): Promise<void> {
+  console.log('\n--------------------------------------------------');
+  console.log('         --- HAPUS PESANAN LAUNDRY ---            ');
+  console.log('--------------------------------------------------');
+
+  if (laundryOrders.length === 0) {
+    console.log('ℹ️ Belum ada pesanan untuk dihapus.');
+    return;
+  }
+
+  const idInput = (await askQuestion('Masukkan ID Pesanan yang ingin dihapus (cth: ORD-001): ')).trim();
   const orderIndex = laundryOrders.findIndex(
     (order) => order.id.toLowerCase() === idInput.toLowerCase()
   );
@@ -109,80 +159,54 @@ export async function updateLaundryOrder(): Promise<void> {
     return;
   }
 
-  const currentOrder = laundryOrders[orderIndex];
-  console.log('\nData Pesanan Saat Ini:');
-  console.table([currentOrder]);
+  const targetOrder = laundryOrders[orderIndex];
+  console.log('\nPesanan yang akan dihapus:');
+  console.table([targetOrder]);
 
-  console.log('Pilih Status Baru:');
-  console.log('1. Menunggu');
-  console.log('2. Diproses');
-  console.log('3. Selesai');
-  console.log('4. Diambil');
-  console.log('5. Batal (Tidak Mengubah Status)');
+  const confirm = (await askQuestion('Yakin ingin menghapus pesanan ini? (y/n): '))
+    .trim()
+    .toLowerCase();
 
-  const statusChoice = (await askQuestion('Masukkan pilihan (1-5): ')).trim();
-
-  let newStatus: LaundryOrder['status'] | null = null;
-  switch (statusChoice) {
-    case '1':
-      newStatus = 'Menunggu';
-      break;
-    case '2':
-      newStatus = 'Diproses';
-      break;
-    case '3':
-      newStatus = 'Selesai';
-      break;
-    case '4':
-      newStatus = 'Diambil';
-      break;
-    case '5':
-      console.log('ℹ️ Perubahan dibatalkan.');
-      return;
-    default:
-      console.log('⚠️ Pilihan tidak valid.');
-      return;
+  if (confirm !== 'y' && confirm !== 'ya') {
+    console.log('ℹ️ Penghapusan pesanan dibatalkan.');
+    return;
   }
 
-  laundryOrders[orderIndex].status = newStatus;
-  console.log(`\n🎉 Berhasil memperbarui status pesanan ${currentOrder.id} menjadi "${newStatus}"!`);
+  laundryOrders.splice(orderIndex, 1);
+  console.log(`\n🗑️ Pesanan ${targetOrder.id} milik "${targetOrder.customerName}" berhasil dihapus.`);
 }
 
 // ============================================================================
-// MENU UTAMA (MAIN MENU)
+// MENU UJI (CREATE & DELETE)
 // ============================================================================
 async function mainMenu() {
   let isRunning = true;
 
   while (isRunning) {
     console.log('\n==================================================');
-    console.log('       LAUNDRY BILLING CLI - KELOMPOK 9           ');
+    console.log('   LAUNDRY BILLING CLI - CREATE & DELETE (NAILA)    ');
     console.log('==================================================');
-    console.log('1. [Create] Tambah Pesanan (Fitur Naila)');
-    console.log('2. [Read]   Lihat Semua Pesanan (Fitur Atha)');
-    console.log('3. [Update] Ubah Status Pesanan (Fitur Nazmi)');
-    console.log('4. [Search] Cari Pesanan (Fitur Nazmi)');
-    console.log('5. Keluar');
+    console.log('1. [Create] Tambah Pesanan');
+    console.log('2. [Read]   Lihat Semua Pesanan');
+    console.log('3. [Delete] Hapus Pesanan');
+    console.log('4. Keluar');
     console.log('==================================================');
 
-    const choice = (await askQuestion('Pilih menu (1-5): ')).trim();
+    const choice = (await askQuestion('Pilih menu (1-4): ')).trim();
 
     switch (choice) {
       case '1':
-        console.log('\nℹ️ Fitur Tambah Pesanan siap diintegrasikan dengan bagian Naila.');
+        await createLaundryOrder();
         break;
       case '2':
         console.log('\n--- DAFTAR SEMUA PESANAN ---');
         console.table(laundryOrders);
         break;
       case '3':
-        await updateLaundryOrder();
+        await deleteLaundryOrder();
         break;
       case '4':
-        await searchLaundryOrder();
-        break;
-      case '5':
-        console.log('\nTerima kasih telah menggunakan aplikasi Laundry Billing CLI!');
+        console.log('\nSelesai menguji fitur Create & Delete.');
         isRunning = false;
         rl.close();
         break;
