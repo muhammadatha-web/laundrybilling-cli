@@ -5,7 +5,19 @@
 // Mata Kuliah: Dasar Pemrograman (UAS - Proyek Tim Kelompok 9 / T1-A)
 // ============================================================================
 
-import readline from 'readline';
+declare const process: {
+  stdin: unknown;
+  stdout: unknown;
+};
+
+declare const require: (moduleName: string) => {
+  createInterface(options: { input: unknown; output: unknown }): {
+    question(query: string, callback: (answer: string) => void): void;
+    close(): void;
+  };
+};
+
+const readline = require('readline');
 
 // 1. STRUKTUR DATA (INTERFACE)
 export interface LaundryOrder {
