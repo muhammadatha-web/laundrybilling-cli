@@ -1,19 +1,19 @@
 # LAUNDRY — Laundry Billing CLI
 
-Aplikasi berbasis konsol (terminal) menggunakan **TypeScript** untuk mengelola data pelanggan dan tagihan transaksi laundry (Create, Read, Update, Delete, dan Search).
+A console-based (terminal) application built with TypeScript to manage customer data and laundry transaction bills, supporting CRUD (Create, Read, Update, Delete) and Search functionality.
 
 ## Informasi Kelompok
 - **Mata Kuliah**: Fundamentals of Programming (UAS)
 - **Dosen Pengampu**: Salnan Ratih Asriningtias, ST., MT.
-- **Kelas / Kelompok**: T1-A / Kelompok 9
+- **Class / Group**: T1-A / Group 9
 - **Repository (Public)**: https://github.com/muhammadatha-web/laundrybilling-cli.git
 
 ## Daftar Anggota & Pembagian Tugas
-| No | Nama Lengkap | NIM | Akun GitHub | Pembagian Tugas / Fitur | Main Pull Request |
+| No | Full Name | NIM | GitHub Account | Features / Code Sections | Main Pull Request |
 | :- | :--- | :--- | :--- | :--- | :--- |
-| 1 | Naila Rifa Kamila | 263140707111080 | [@snackletickle](https://github.com/snackletickle) | Create feature, Delete. | - |
-| 2 | Muhammad Atha Ilyasa | 263140701111039 | [@muhammadatha-web](https://github.com/muhammadatha-web) | Set up the GitHub repository, Main Menu and Read feature. | - |
-| 3 | Nazmi Nabila Hermawan | 263140701111041 | [@nazminabilahermawan-ctrl](https://github.com/nazminabilahermawan-ctrl) | Update Feature, Search features. | - |
+| 1 | Naila Rifa Kamila | 263140707111080 | [@snackletickle](https://github.com/snackletickle) | Create feature, Delete. | https://github.com/muhammadatha-web/laundrybilling-cli/pull/2 |
+| 2 | Muhammad Atha Ilyasa | 263140701111039 | [@muhammadatha-web](https://github.com/muhammadatha-web) | Set up the GitHub repository, Main Menu and Read feature. | https://github.com/muhammadatha-web/laundrybilling-cli/pull/3 |
+| 3 | Nazmi Nabila Hermawan | 263140701111041 | [@nazminabilahermawan-ctrl](https://github.com/nazminabilahermawan-ctrl) | Update Feature, Search features. | https://github.com/muhammadatha-web/laundrybilling-cli/pull/1 |
 
 ## Cara Menjalankan Program
 1. Instal dependensi proyek:
