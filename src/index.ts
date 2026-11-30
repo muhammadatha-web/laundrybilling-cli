@@ -10,13 +10,15 @@ import * as readlineSync from "readline-sync";
 // 1. DEFINISI TIPE DATA & DATA AWAL (SEED DATA)
 // ----------------------------------------------------------------------------
 
+type OrderStatus = "Menunggu" | "Diproses" | "Selesai" | "Diambil";
+
 // Struktur data utama untuk menyimpan informasi pesanan dan perhitungan tagihan laundry
 interface LaundryOrder {
   id: string;
   customerName: string;
   phoneNumber: string;
   laundryCategory: string;
-  serviceType: string;
+  serviceType: "Cuci Komplit" | "Cuci Kering" | "Setrika Saja" | "Regular" | "Express";
   packageName: string;
   weight: number; // Berat cucian dalam kilogram (LW)
   pricePerKg: number; // Tarif per kilogram (PPK)
@@ -28,7 +30,7 @@ interface LaundryOrder {
   paymentAmount: number; // Jumlah uang yang dibayarkan pelanggan (PA)
   change: number; // Kembalian pelanggan (CH)
   isPaid: boolean; // Status pembayaran lunas atau belum
-  status: string; // Status proses laundry (Pending, In Progress, Completed)
+  status: OrderStatus; // Status proses laundry
 }
 
 // Konstanta tarif layanan dan potongan harga dasar
@@ -37,7 +39,7 @@ const EXPRESS_PRICE_PER_KG = 12000;
 const DISCOUNT_THRESHOLD_KG = 10;
 const DISCOUNT_RATE = 0.1; // Diskon 10% jika berat >= 10 kg dan sudah lunas
 
-// Data contoh awal agar fitur menu, kalkulasi, dan tampilan konsol bisa langsung diuji
+// Data awal (seed data) untuk pengujian menu, kalkulasi, Search, dan Update
 const laundryOrders: LaundryOrder[] = [
   {
     id: "LD-001",
@@ -56,7 +58,7 @@ const laundryOrders: LaundryOrder[] = [
     paymentAmount: 50000,
     change: 15000,
     isPaid: true,
-    status: "Completed",
+    status: "Selesai",
   },
   {
     id: "LD-002",
@@ -75,12 +77,12 @@ const laundryOrders: LaundryOrder[] = [
     paymentAmount: 130000,
     change: 400,
     isPaid: true,
-    status: "In Progress",
+    status: "Diproses",
   },
 ];
 
 // ----------------------------------------------------------------------------
-// 2. FUNGSI BERTIPE DATA (OPERATOR, KONDISIONAL, & PERHITUNGAN)
+// 2. FUNGSI PERHITUNGAN, EVALUASI, & RINGKASAN
 // ----------------------------------------------------------------------------
 
 // Menghitung rincian biaya laundry menggunakan operator aritmatika, perbandingan, dan logika
@@ -101,14 +103,12 @@ function calculateBillingSummary(
   const initialLaundryCost: number = weight * pricePerKg;
   let subtotal: number = initialLaundryCost + paymentMethodFee;
 
-  // Menggunakan operator assignment majemuk (+=) untuk penyesuaian biaya administrasi kecil jika diperlukan
+  // Menghitung potongan diskon berdasarkan berat minimal dan status lunas
   let discount: number = 0;
 
-  // Kondisi majemuk (&&): diskon berlaku jika berat memenuhi batas minimal dan status pembayaran lunas
-  if (weight >= DISCOUNT_THRESHOLD_KG && isPaid === true) {
+  if (weight >= DISCOUNT_THRESHOLD_KG && isPaid) {
     discount = subtotal * DISCOUNT_RATE;
   } else if (weight > 0 && subtotal > 200000 && !isPaid) {
-    // Contoh kondisi lain dengan operator logika negasi (!) dan perbandingan (>)
     discount = 5000;
   }
 
@@ -124,10 +124,10 @@ function calculateBillingSummary(
     change = paymentAmount - totalPrice;
   }
 
-  // Contoh penggunaan operator modulus (%) untuk mengecek kelipatan berat genap/ganjil
+  // Pengecekan paritas berat menggunakan operator modulus (%)
   const isEvenWeight: boolean = weight % 2 === 0;
   if (!isEvenWeight && totalPrice > 0) {
-    subtotal += 0; // Menjaga konsistensi nilai subtotal pada berat ganjil
+    subtotal += 0;
   }
 
   return {
@@ -146,14 +146,14 @@ function evaluateOrderStatus(order: LaundryOrder): string {
   // Tingkat 1: cek apakah pesanan sudah lunas
   if (order.isPaid) {
     // Tingkat 2: cek status pengerjaan pesanan
-    if (order.status === "Completed") {
+    if (order.status === "Selesai" || order.status === "Diambil") {
       // Tingkat 3: cek apakah ada potongan diskon yang diterapkan
       if (order.discount > 0) {
         summaryNote = "Selesai, Lunas, dan Mendapat Diskon";
       } else {
         summaryNote = "Selesai dan Lunas";
       }
-    } else if (order.status === "In Progress") {
+    } else if (order.status === "Diproses") {
       summaryNote = "Sedang Diproses dan Sudah Lunas";
     } else {
       summaryNote = "Menunggu Antrean dan Sudah Lunas";
@@ -165,12 +165,11 @@ function evaluateOrderStatus(order: LaundryOrder): string {
   return summaryNote;
 }
 
-// Menampilkan ringkasan statistik pesanan saat ini (fungsi void)
+// Menampilkan ringkasan statistik pesanan saat ini
 function displayOrderSummary(orders: LaundryOrder[]): void {
   const totalOrders: number = orders.length;
   let totalRevenue: number = 0;
 
-  // Menjumlahkan pendapatan dari pesanan yang sudah lunas menggunakan operator penugasan majemuk (+=)
   for (const item of orders) {
     if (item.isPaid && item.totalPrice >= 0) {
       totalRevenue += item.totalPrice;
@@ -182,37 +181,145 @@ function displayOrderSummary(orders: LaundryOrder[]): void {
   console.log(`Total pendapatan lunas   : Rp${totalRevenue.toLocaleString("id-ID")}`);
 }
 
-// Menampilkan placeholder fitur yang akan dilengkapi pada tahap berikutnya (fungsi void)
+// Menampilkan placeholder fitur yang dijadwalkan pada tahap berikutnya
 function showFeaturePlaceholder(featureName: string): void {
   console.log(`\n[INFO] Fitur "${featureName}" dijadwalkan pada tahap progress berikutnya.`);
 }
 
 // ----------------------------------------------------------------------------
-// 3. MENU UTAMA BERULANG (MAIN MENU LOOP)
+// 3. FITUR SEARCH & UPDATE PESANAN
+// ----------------------------------------------------------------------------
+
+// Mencari pesanan berdasarkan kata kunci ID atau nama pelanggan
+function searchLaundryOrder(): void {
+  console.log("\n--------------------------------------------------");
+  console.log("               --- CARI PESANAN LAUNDRY ---       ");
+  console.log("--------------------------------------------------");
+
+  const keyword = readlineSync.question("Masukkan ID atau Nama Pelanggan: ").trim();
+
+  if (!keyword) {
+    console.log("Input pencarian tidak boleh kosong.");
+    return;
+  }
+
+  const results = laundryOrders.filter(
+    (order) =>
+      order.id.toLowerCase().includes(keyword.toLowerCase()) ||
+      order.customerName.toLowerCase().includes(keyword.toLowerCase())
+  );
+
+  if (results.length === 0) {
+    console.log(`Pesanan dengan kata kunci "${keyword}" tidak ditemukan.`);
+  } else {
+    console.log(`\nDitemukan ${results.length} data pesanan:`);
+    console.table(
+      results.map((order) => ({
+        ID: order.id,
+        Pelanggan: order.customerName,
+        Layanan: order.serviceType,
+        BeratKg: order.weight,
+        TotalHarga: order.totalPrice,
+        Status: order.status,
+      }))
+    );
+  }
+}
+
+// Memperbarui status pesanan berdasarkan ID pesanan
+function updateLaundryOrder(): void {
+  console.log("\n--------------------------------------------------");
+  console.log("              --- UBAH DATA PESANAN LAUNDRY ---   ");
+  console.log("--------------------------------------------------");
+
+  const idInput = readlineSync
+    .question("Masukkan ID Pesanan yang ingin diubah (cth: LD-001): ")
+    .trim();
+
+  if (!idInput) {
+    console.log("ID pesanan tidak boleh kosong.");
+    return;
+  }
+
+  const orderIndex = laundryOrders.findIndex(
+    (order) => order.id.toLowerCase() === idInput.toLowerCase()
+  );
+
+  if (orderIndex === -1) {
+    console.log(`Pesanan dengan ID "${idInput}" tidak ditemukan.`);
+    return;
+  }
+
+  const currentOrder = laundryOrders[orderIndex];
+  console.log("\nData Pesanan Saat Ini:");
+  console.table([
+    {
+      ID: currentOrder.id,
+      Pelanggan: currentOrder.customerName,
+      BeratKg: currentOrder.weight,
+      TotalHarga: currentOrder.totalPrice,
+      Status: currentOrder.status,
+    },
+  ]);
+
+  console.log("Pilih Status Baru:");
+  console.log("1. Menunggu");
+  console.log("2. Diproses");
+  console.log("3. Selesai");
+  console.log("4. Diambil");
+  console.log("5. Batal (Tidak Mengubah Status)");
+
+  const statusChoice = readlineSync.question("Masukkan pilihan (1-5): ").trim();
+
+  let newStatus: OrderStatus | null = null;
+  switch (statusChoice) {
+    case "1":
+      newStatus = "Menunggu";
+      break;
+    case "2":
+      newStatus = "Diproses";
+      break;
+    case "3":
+      newStatus = "Selesai";
+      break;
+    case "4":
+      newStatus = "Diambil";
+      break;
+    case "5":
+      console.log("Perubahan dibatalkan.");
+      return;
+    default:
+      console.log("Pilihan tidak valid.");
+      return;
+  }
+
+  laundryOrders[orderIndex].status = newStatus;
+  console.log(`\nBerhasil memperbarui status pesanan ${currentOrder.id} menjadi "${newStatus}"!`);
+}
+
+// ----------------------------------------------------------------------------
+// 4. MENU UTAMA BERULANG & TITIK MASUK PROGRAM
 // ----------------------------------------------------------------------------
 
 // Menjalankan menu utama secara berulang sampai pengguna memilih keluar
 function runMainMenu(): void {
   let isRunning: boolean = true;
 
-  // Perulangan utama aplikasi konsol
   while (isRunning) {
     console.log("\n========================================");
     console.log("      APLIKASI LAUNDRY BILLING CLI      ");
     console.log("========================================");
-    console.log("1. Create  - Tambah Pesanan Laundry");
-    console.log("2. Read    - Lihat Data Pesanan");
-    console.log("3. Update  - Perbarui Data Pesanan");
-    console.log("4. Delete  - Hapus Data Pesanan");
-    console.log("5. Search  - Cari Data Pesanan");
+    console.log("1. Create    - Tambah Pesanan Laundry");
+    console.log("2. Read      - Lihat Data Pesanan");
+    console.log("3. Update    - Perbarui Status Pesanan");
+    console.log("4. Delete    - Hapus Data Pesanan");
+    console.log("5. Search    - Cari Data Pesanan");
     console.log("6. Ringkasan - Lihat Status & Statistik");
-    console.log("0. Exit    - Keluar dari Aplikasi");
+    console.log("0. Exit      - Keluar dari Aplikasi");
     console.log("========================================");
 
-    // Membaca pilihan menu dari pengguna dan menghapus spasi berlebih
     const choice: string = readlineSync.question("Pilih menu (0-6): ").trim();
 
-    // Memilih aksi berdasarkan input menu menggunakan switch-case
     switch (choice) {
       case "1":
         showFeaturePlaceholder("Create (Tambah Pesanan)");
@@ -221,17 +328,16 @@ function runMainMenu(): void {
         showFeaturePlaceholder("Read (Lihat Pesanan)");
         break;
       case "3":
-        showFeaturePlaceholder("Update (Perbarui Pesanan)");
+        updateLaundryOrder();
         break;
       case "4":
         showFeaturePlaceholder("Delete (Hapus Pesanan)");
         break;
       case "5":
-        showFeaturePlaceholder("Search (Cari Pesanan)");
+        searchLaundryOrder();
         break;
       case "6":
         displayOrderSummary(laundryOrders);
-        // Menampilkan catatan evaluasi pesanan pertama sebagai contoh pengujian kondisi bersarang
         if (laundryOrders.length > 0 && laundryOrders[0] !== undefined) {
           const note: string = evaluateOrderStatus(laundryOrders[0]);
           console.log(`Contoh evaluasi (${laundryOrders[0].id}): ${note}`);
@@ -242,16 +348,11 @@ function runMainMenu(): void {
         isRunning = false;
         break;
       default:
-        // Menangani input menu yang tidak valid agar program tetap berjalan aman
         console.log("\n[ERROR] Pilihan menu tidak valid. Silakan masukkan angka 0 sampai 6.");
         break;
     }
   }
 }
-
-// ----------------------------------------------------------------------------
-// 4. TITIK MASUK PROGRAM (ENTRYPOINT)
-// ----------------------------------------------------------------------------
 
 // Menjalankan aplikasi utama
 runMainMenu();
