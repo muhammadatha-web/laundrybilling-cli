@@ -1,23 +1,10 @@
-// ============================================================================
-// APLIKASI KONSOL LAUNDRY BILLING CLI (src/index.ts)
-// Mata Kuliah : Dasar Pemrograman (UAS - Proyek Tim)
-// Kelas / Kel : T1-A / Kelompok 9
-// ============================================================================
+import * as readlineSync from "readline-sync";
 
-import * as readlineSync from 'readline-sync';
-
-// ============================================================================
-// 1. DEFINISI TIPE DATA & DATA AWAL (SEED DATA)
-// ============================================================================
-
-type OrderStatus = 'Menunggu' | 'Diproses' | 'Selesai' | 'Diambil';
-type ServiceType = 'Cuci Komplit' | 'Cuci Kering' | 'Setrika Saja';
-type PaymentMethod = 'Cash' | 'QRIS' | 'Transfer';
-
-export interface LaundryOrder {
+// STRUKTUR DATA
+interface LaundryOrder {
   id: string;
   customerName: string;
-  serviceType: ServiceType;
+  serviceType: string;
   weightKg: number;
   pricePerKg: number;
   paymentMethod: PaymentMethod;
@@ -25,187 +12,180 @@ export interface LaundryOrder {
   subtotal: number;
   discount: number;
   totalPrice: number;
-  paymentAmount: number;
-  change: number;
-  status: OrderStatus;
+  status: string;
+  paymentMethod?: string;
+  paymentMethodFee?: number;
+  subtotal?: number;
+  discount?: number;
+  paymentAmount?: number;
+  change?: number;
+  isPaid?: boolean;
 }
 
-const SERVICE_PRICES: Record<ServiceType, number> = {
-  'Cuci Komplit': 7000,
-  'Cuci Kering': 6000,
-  'Setrika Saja': 5000,
-};
+// TARIF LAYANAN
+const COMPLIT_PRICE = 7000;
+const DRY_PRICE = 6000;
+const IRON_PRICE = 5000;
 
-const PAYMENT_FEES: Record<PaymentMethod, number> = {
-  Cash: 0,
-  QRIS: 1000,
-  Transfer: 1000,
-};
-
-export const laundryOrders: LaundryOrder[] = [
+// DATA AWAL PESANAN
+const laundryOrders: LaundryOrder[] = [
   {
-    id: 'ORD-001',
-    customerName: 'Atha',
-    serviceType: 'Cuci Komplit',
-    weightKg: 3,
-    pricePerKg: 7000,
-    paymentMethod: 'Cash',
-    paymentFee: 0,
-    subtotal: 21000,
-    discount: 0,
-    totalPrice: 21000,
-    paymentAmount: 25000,
-    change: 4000,
-    status: 'Diproses',
+    id: "ORD-001",
+    customerName: "Budi Santoso",
+    serviceType: "Cuci Komplit",
+    weightKg: 5,
+    pricePerKg: COMPLIT_PRICE,
+    totalPrice: 35000,
+    status: "Menunggu",
   },
   {
-    id: 'ORD-002',
-    customerName: 'Naila',
-    serviceType: 'Setrika Saja',
-    weightKg: 2,
-    pricePerKg: 5000,
-    paymentMethod: 'QRIS',
-    paymentFee: 1000,
-    subtotal: 11000,
-    discount: 0,
-    totalPrice: 11000,
-    paymentAmount: 15000,
-    change: 4000,
-    status: 'Menunggu',
+    id: "ORD-002",
+    customerName: "Siti Aminah",
+    serviceType: "Cuci Kering",
+    weightKg: 4,
+    pricePerKg: DRY_PRICE,
+    totalPrice: 24000,
+    status: "Menunggu",
   },
 ];
 
-// ============================================================================
-// 2. FUNGSI HELPER VALIDASI, ID OTOMATIS & PERHITUNGAN BIAYA
-// ============================================================================
+let nextOrderNumber = 3;
 
-function formatRupiah(amount: number): string {
-  return `Rp ${amount.toLocaleString('id-ID')}`;
-}
+// VALIDASI INPUT
+function promptNonEmptyText(label: string): string {
+  let value: string;
 
-function generateOrderId(): string {
-  let maxNum = 0;
-  for (const order of laundryOrders) {
-    const match = order.id.match(/ORD-(\d+)/i);
-    if (match) {
-      const num = parseInt(match[1], 10);
-      if (num > maxNum) maxNum = num;
-    }
-  }
-  return `ORD-${String(maxNum + 1).padStart(3, '0')}`;
-}
-
-function readRequiredText(prompt: string): string {
-  while (true) {
-    const value = readlineSync.question(prompt).trim();
-    if (!value) {
-      console.log('⚠️ Input tidak boleh kosong. Silakan coba lagi.');
-      continue;
-    }
-    return value;
-  }
-}
-
-function readPositiveNumber(prompt: string): number {
-  while (true) {
-    const raw = readlineSync.question(prompt).trim().replace(',', '.');
-    if (!raw) {
-      console.log('⚠️ Input angka tidak boleh kosong.');
-      continue;
-    }
-    const num = Number(raw);
-    if (!Number.isFinite(num) || num <= 0) {
-      console.log('⚠️ Input harus berupa angka lebih dari 0.');
-      continue;
-    }
-    return num;
-  }
-}
-
-function selectServiceType(): { serviceType: ServiceType; pricePerKg: number } {
-  while (true) {
-    console.log('\nPilih Jenis Layanan:');
-    console.log('1. Cuci Komplit (Rp 7.000/kg)');
-    console.log('2. Cuci Kering  (Rp 6.000/kg)');
-    console.log('3. Setrika Saja (Rp 5.000/kg)');
-
-    const choice = readlineSync.question('Masukkan pilihan layanan (1-3): ').trim();
-
-    switch (choice) {
-      case '1':
-        return { serviceType: 'Cuci Komplit', pricePerKg: SERVICE_PRICES['Cuci Komplit'] };
-      case '2':
-        return { serviceType: 'Cuci Kering', pricePerKg: SERVICE_PRICES['Cuci Kering'] };
-      case '3':
-        return { serviceType: 'Setrika Saja', pricePerKg: SERVICE_PRICES['Setrika Saja'] };
-      default:
-        console.log('⚠️ Pilihan layanan tidak valid. Masukkan angka 1-3.');
-    }
-  }
-}
-
-function selectPaymentMethod(): { paymentMethod: PaymentMethod; paymentFee: number } {
-  while (true) {
-    console.log('\nPilih Metode Pembayaran:');
-    console.log('1. Cash     (Biaya Admin Rp 0)');
-    console.log('2. QRIS     (Biaya Admin Rp 1.000)');
-    console.log('3. Transfer (Biaya Admin Rp 1.000)');
-
-    const choice = readlineSync.question('Masukkan pilihan pembayaran (1-3): ').trim();
-
-    if (choice === '1') return { paymentMethod: 'Cash', paymentFee: PAYMENT_FEES.Cash };
-    if (choice === '2') return { paymentMethod: 'QRIS', paymentFee: PAYMENT_FEES.QRIS };
-    if (choice === '3') return { paymentMethod: 'Transfer', paymentFee: PAYMENT_FEES.Transfer };
-
-    console.log('⚠️ Pilihan metode pembayaran tidak valid. Masukkan angka 1-3.');
-  }
-}
-
-/**
- * Rumus Perhitungan Sesuai Bab 1.3:
- * ILC = LW * PPK | SUB = ILC + PMF | D = 10% (jika SUB >= 50.000) | TP = SUB - D
- */
-function calculateTotal(weightKg: number, pricePerKg: number, paymentFee: number) {
-  const initialLaundryCost = weightKg * pricePerKg; // ILC
-  const subtotal = initialLaundryCost + paymentFee; // SUB
-  const discount = subtotal >= 50000 ? subtotal * 0.1 : 0; // D
-  const totalPrice = subtotal - discount; // TP
-  return { subtotal, discount, totalPrice };
-}
-
-// ============================================================================
-// 3. FITUR UTAMA (CREATE, READ, UPDATE, DELETE, SEARCH, SUMMARY)
-// ============================================================================
-
-// [1] CREATE - Tambah Pesanan Baru
-export function createLaundryOrder(): void {
-  console.log('\n--------------------------------------------------');
-  console.log('         --- TAMBAH PESANAN LAUNDRY ---           ');
-  console.log('--------------------------------------------------');
-
-  const customerName = readRequiredText('Masukkan Nama Pelanggan: ');
-  const { serviceType, pricePerKg } = selectServiceType();
-  const weightKg = readPositiveNumber('Masukkan Berat Cucian (kg): ');
-  const { paymentMethod, paymentFee } = selectPaymentMethod();
-
-  const { subtotal, discount, totalPrice } = calculateTotal(weightKg, pricePerKg, paymentFee);
-
-  console.log('\n--- Rincian Tagihan ---');
-  console.log(`Subtotal    : ${formatRupiah(subtotal)}`);
-  console.log(`Diskon (10%): ${formatRupiah(discount)}`);
-  console.log(`Total Bayar : ${formatRupiah(totalPrice)}`);
-
-  let paymentAmount = 0;
   do {
-    paymentAmount = readPositiveNumber('Masukkan Jumlah Uang Bayar (Rp): ');
-    if (paymentAmount < totalPrice) {
-      console.log(`⚠️ Uang bayar kurang. Minimal ${formatRupiah(totalPrice)}.`);
-    }
-  } while (paymentAmount < totalPrice);
+    value = readlineSync.question(label).trim();
+    if (value === "") console.log("[ERROR] Input tidak boleh kosong.");
+  } while (value === "");
 
-  const change = paymentAmount - totalPrice; // CH = PA - TP
+  return value;
+}
+
+function promptPositiveNumber(label: string): number {
+  let value = 0;
+  let valid = false;
+
+  while (!valid) {
+    const input = readlineSync.question(label).trim();
+    value = Number(input);
+
+    if (input !== "" && Number.isFinite(value) && value > 0) {
+      valid = true;
+    } else {
+      console.log("[ERROR] Masukkan angka yang valid dan lebih dari 0.");
+    }
+  }
+
+  return value;
+}
+
+// CREATE
+function createOrder(): void {
+  console.log("\n------------------------------------------------");
+  console.log("        --- TAMBAH PESANAN LAUNDRY ---");
+  console.log("------------------------------------------------");
+
+  const customerName = promptNonEmptyText("Masukkan Nama Pelanggan: ");
+
+  console.log("\nPilih Jenis Layanan:");
+  console.log("1. Cuci Komplit (Rp 7.000/kg)");
+  console.log("2. Cuci Kering  (Rp 6.000/kg)");
+  console.log("3. Setrika Saja  (Rp 5.000/kg)");
+
+  let serviceChoice: string;
+
+  do {
+    serviceChoice = readlineSync.question("Masukkan pilihan layanan (1-3): ");
+
+    if (!["1", "2", "3"].includes(serviceChoice)) {
+      console.log("[ERROR] Pilihan layanan tidak valid.");
+    }
+  } while (!["1", "2", "3"].includes(serviceChoice));
+
+  let serviceType: string;
+  let pricePerKg: number;
+
+  switch (serviceChoice) {
+    case "1":
+      serviceType = "Cuci Komplit";
+      pricePerKg = COMPLIT_PRICE;
+      break;
+    case "2":
+      serviceType = "Cuci Kering";
+      pricePerKg = DRY_PRICE;
+      break;
+    default:
+      serviceType = "Setrika Saja";
+      pricePerKg = IRON_PRICE;
+      break;
+  }
+
+  const weightKg = promptPositiveNumber("Masukkan Berat Cucian (kg): ");
+  const subtotal = weightKg * pricePerKg;
+  const discount = weightKg >= 10 ? subtotal * 0.1 : 0;
+
+  console.log("\nPilih Metode Pembayaran:");
+  console.log("1. Cash     (Biaya Admin Rp0)");
+  console.log("2. QRIS     (Biaya Admin Rp1.000)");
+  console.log("3. Transfer (Biaya Admin Rp1.000)");
+
+  let paymentChoice: string;
+
+  do {
+    paymentChoice = readlineSync.question("Masukkan pilihan pembayaran (1-3): ");
+
+    if (!["1", "2", "3"].includes(paymentChoice)) {
+      console.log("[ERROR] Pilihan pembayaran tidak valid.");
+    }
+  } while (!["1", "2", "3"].includes(paymentChoice));
+
+  let paymentMethod: string;
+  let paymentMethodFee: number;
+
+  switch (paymentChoice) {
+    case "1":
+      paymentMethod = "Cash";
+      paymentMethodFee = 0;
+      break;
+    case "2":
+      paymentMethod = "QRIS";
+      paymentMethodFee = 1000;
+      break;
+    default:
+      paymentMethod = "Transfer";
+      paymentMethodFee = 1000;
+      break;
+  }
+
+  const totalPrice = subtotal - discount + paymentMethodFee;
+
+  console.log("\n--- Rincian Tagihan ---");
+  console.log(`Subtotal       : Rp${subtotal.toLocaleString("id-ID")}`);
+  console.log(`Diskon (10%)   : Rp${discount.toLocaleString("id-ID")}`);
+  console.log(`Biaya Admin    : Rp${paymentMethodFee.toLocaleString("id-ID")}`);
+  console.log(`Total Bayar    : Rp${totalPrice.toLocaleString("id-ID")}`);
+
+  const paymentAmount = promptPositiveNumber("Masukkan Jumlah Uang Bayar (Rp): ");
+  const isPaid = paymentAmount >= totalPrice;
+
+  // Nested if tiga tingkat untuk mengecek status pembayaran
+  let paymentStatus = "Belum Lunas";
+
+  if (paymentAmount >= totalPrice) {
+    if (totalPrice > 0) {
+      if (["Cash", "QRIS", "Transfer"].includes(paymentMethod)) {
+        paymentStatus = "Lunas";
+      }
+    }
+  }
+
+  const change = isPaid ? paymentAmount - totalPrice : 0;
+  const id = `ORD-${String(nextOrderNumber).padStart(3, "0")}`;
+
   const newOrder: LaundryOrder = {
-    id: generateOrderId(),
+    id,
     customerName,
     serviceType,
     weightKg,
@@ -215,252 +195,226 @@ export function createLaundryOrder(): void {
     subtotal,
     discount,
     totalPrice,
+    status: "Menunggu",
+    paymentMethod,
+    paymentMethodFee,
+    subtotal,
+    discount,
     paymentAmount,
     change,
-    status: 'Menunggu',
+    isPaid,
   };
 
   laundryOrders.push(newOrder);
+  nextOrderNumber++;
 
-  console.log(`\n✅ Pesanan baru berhasil ditambahkan dengan ID "${newOrder.id}"!`);
-  console.table([newOrder]);
-}
+  console.log(`\n✅ Pesanan baru berhasil ditambahkan dengan ID "${id}"!`);
+  console.log(`Metode Pembayaran : ${paymentMethod}`);
+  console.log(`Status Pembayaran : ${paymentStatus}`);
 
-// [2] READ - Lihat Semua Pesanan atau Detail by ID
-export function showLaundryOrders(): void {
-  console.log('\n--------------------------------------------------');
-  console.log('         --- DAFTAR PESANAN LAUNDRY ---           ');
-  console.log('--------------------------------------------------');
-
-  if (laundryOrders.length === 0) {
-    console.log('ℹ️ Belum ada data pesanan yang tersimpan.');
-    return;
+  if (isPaid) {
+    console.log(`Kembalian         : Rp${change.toLocaleString("id-ID")}`);
+  } else {
+    console.log(
+      `Kekurangan Bayar  : Rp${(totalPrice - paymentAmount).toLocaleString("id-ID")}`
+    );
   }
 
-  console.log('1. Tampilkan Semua Pesanan');
-  console.log('2. Cari Detail Berdasarkan ID');
-  const mode = readlineSync.question('Pilih tampilan (1-2): ').trim();
+  console.table([
+    {
+      id: newOrder.id,
+      customerName: newOrder.customerName,
+      serviceType: newOrder.serviceType,
+      weightKg: newOrder.weightKg,
+      pricePerKg: newOrder.pricePerKg,
+      totalPrice: newOrder.totalPrice,
+      status: newOrder.status,
+    },
+  ]);
+}
 
-  if (mode === '2') {
-    const idInput = readRequiredText('Masukkan ID Pesanan (cth: ORD-001): ');
-    const found = laundryOrders.find((o) => o.id.toLowerCase() === idInput.toLowerCase());
-    if (!found) {
-      console.log(`❌ Pesanan dengan ID "${idInput}" tidak ditemukan.`);
-      return;
-    }
-    console.table([found]);
+// READ
+function readOrders(): void {
+  console.log("\n--- DATA SEMUA PESANAN LAUNDRY ---");
+
+  if (laundryOrders.length === 0) {
+    console.log("Belum ada data pesanan.");
     return;
   }
 
   console.table(laundryOrders);
 }
 
-// [3] UPDATE - Perbarui Data Pesanan
-export function updateLaundryOrder(): void {
-  console.log('\n--------------------------------------------------');
-  console.log('         --- PERBARUI DATA PESANAN ---            ');
-  console.log('--------------------------------------------------');
+// UPDATE
+function updateOrder(): void {
+  console.log("\n--- UPDATE PESANAN LAUNDRY ---");
 
-  if (laundryOrders.length === 0) {
-    console.log('ℹ️ Belum ada data pesanan untuk diperbarui.');
+  const id = promptNonEmptyText("Masukkan ID Pesanan: ").toUpperCase();
+  const index = laundryOrders.findIndex((order) => order.id === id);
+
+  if (index === -1) {
+    console.log("[ERROR] Pesanan tidak ditemukan.");
     return;
   }
 
-  const idInput = readRequiredText('Masukkan ID Pesanan yang ingin diubah (cth: ORD-001): ');
-  const order = laundryOrders.find((o) => o.id.toLowerCase() === idInput.toLowerCase());
+  const order = laundryOrders[index];
 
-  if (!order) {
-    console.log(`❌ Pesanan dengan ID "${idInput}" tidak ditemukan.`);
+  if (order === undefined) {
+    console.log("[ERROR] Data pesanan tidak tersedia.");
     return;
   }
 
-  console.log('\nData pesanan saat ini:');
+  console.log("\nData pesanan ditemukan:");
   console.table([order]);
 
-  const newName = readlineSync
-    .question(`Nama baru (kosongkan jika tetap "${order.customerName}"): `)
-    .trim();
-  if (newName) {
-    order.customerName = newName;
+  const newName = readlineSync.question(
+    "Masukkan Nama Baru (Enter jika tidak diubah): "
+  ).trim();
+
+  if (newName !== "") order.customerName = newName;
+
+  console.log("\nPilih Status Laundry:");
+  console.log("1. Menunggu");
+  console.log("2. Diproses");
+  console.log("3. Selesai");
+
+  const statusChoice = readlineSync.question("Pilih status (1-3): ");
+
+  switch (statusChoice) {
+    case "1":
+      order.status = "Menunggu";
+      break;
+    case "2":
+      order.status = "Diproses";
+      break;
+    case "3":
+      order.status = "Selesai";
+      break;
+    default:
+      console.log("[INFO] Status tidak diubah.");
   }
 
-  const changeWeight = readlineSync
-    .question('Ubah berat cucian? (y/n): ')
-    .trim()
-    .toLowerCase();
-  if (changeWeight === 'y' || changeWeight === 'ya') {
-    order.weightKg = readPositiveNumber('Masukkan Berat Cucian baru (kg): ');
-    const recalculated = calculateTotal(order.weightKg, order.pricePerKg, order.paymentFee);
-    order.subtotal = recalculated.subtotal;
-    order.discount = recalculated.discount;
-    order.totalPrice = recalculated.totalPrice;
-
-    let newPay = 0;
-    do {
-      newPay = readPositiveNumber(`Total baru ${formatRupiah(order.totalPrice)}. Masukkan Uang Bayar baru: `);
-      if (newPay < order.totalPrice) {
-        console.log(`⚠️ Uang bayar kurang dari ${formatRupiah(order.totalPrice)}.`);
-      }
-    } while (newPay < order.totalPrice);
-
-    order.paymentAmount = newPay;
-    order.change = newPay - order.totalPrice;
-  }
-
-  console.log('\nPilih Status Baru:');
-  console.log('1. Menunggu | 2. Diproses | 3. Selesai | 4. Diambil | Enter = Tetap');
-  const statusChoice = readlineSync.question('Pilihan status: ').trim();
-  if (statusChoice === '1') order.status = 'Menunggu';
-  else if (statusChoice === '2') order.status = 'Diproses';
-  else if (statusChoice === '3') order.status = 'Selesai';
-  else if (statusChoice === '4') order.status = 'Diambil';
-
-  console.log(`\n✅ Pesanan ${order.id} berhasil diperbarui!`);
+  console.log("\n✅ Pesanan berhasil diperbarui!");
   console.table([order]);
 }
 
-// [4] DELETE - Hapus Pesanan
-export function deleteLaundryOrder(): void {
-  console.log('\n--------------------------------------------------');
-  console.log('         --- HAPUS PESANAN LAUNDRY ---            ');
-  console.log('--------------------------------------------------');
+// DELETE
+function deleteOrder(): void {
+  console.log("\n--- DELETE PESANAN LAUNDRY ---");
 
-  if (laundryOrders.length === 0) {
-    console.log('ℹ️ Belum ada pesanan untuk dihapus.');
+  const id = promptNonEmptyText("Masukkan ID Pesanan: ").toUpperCase();
+  const index = laundryOrders.findIndex((order) => order.id === id);
+
+  if (index === -1) {
+    console.log("[ERROR] Pesanan tidak ditemukan.");
     return;
   }
 
-  const idInput = readRequiredText('Masukkan ID Pesanan yang ingin dihapus (cth: ORD-001): ');
-  const orderIndex = laundryOrders.findIndex(
-    (order) => order.id.toLowerCase() === idInput.toLowerCase()
-  );
-
-  if (orderIndex === -1) {
-    console.log(`❌ Pesanan dengan ID "${idInput}" tidak ditemukan.`);
-    return;
-  }
-
-  const targetOrder = laundryOrders[orderIndex];
-  console.log('\nPesanan yang akan dihapus:');
-  console.table([targetOrder]);
-
-  const confirm = readlineSync
-    .question('Yakin ingin menghapus pesanan ini? (y/n): ')
-    .trim()
-    .toLowerCase();
-
-  if (confirm !== 'y' && confirm !== 'ya') {
-    console.log('ℹ️ Penghapusan pesanan dibatalkan.');
-    return;
-  }
-
-  laundryOrders.splice(orderIndex, 1);
-  console.log(`\n🗑️ Pesanan ${targetOrder.id} milik "${targetOrder.customerName}" berhasil dihapus.`);
+  laundryOrders.splice(index, 1);
+  console.log(`\n✅ Pesanan dengan ID "${id}" berhasil dihapus!`);
 }
 
-// [5] SEARCH - Cari Pesanan Berdasarkan Kata Kunci & Filter Status
-export function searchLaundryOrders(): void {
-  console.log('\n--------------------------------------------------');
-  console.log('         --- CARI PESANAN LAUNDRY ---             ');
-  console.log('--------------------------------------------------');
+// SEARCH
+function searchOrders(): void {
+  console.log("\n--- SEARCH PESANAN LAUNDRY ---");
 
-  if (laundryOrders.length === 0) {
-    console.log('ℹ️ Data pesanan masih kosong.');
-    return;
-  }
+  const keyword = promptNonEmptyText(
+    "Masukkan ID atau Nama Pelanggan: "
+  ).toLowerCase();
 
-  const keyword = readRequiredText('Masukkan kata kunci (ID / Nama Pelanggan / Layanan): ').toLowerCase();
-
-  const results = laundryOrders.filter(
+  const foundOrder = laundryOrders.find(
     (order) =>
-      order.id.toLowerCase().includes(keyword) ||
-      order.customerName.toLowerCase().includes(keyword) ||
-      order.serviceType.toLowerCase().includes(keyword)
+      order.id.toLowerCase() === keyword ||
+      order.customerName.toLowerCase().includes(keyword)
   );
 
-  if (results.length === 0) {
-    console.log(`❌ Tidak ditemukan pesanan dengan kata kunci "${keyword}".`);
+  if (foundOrder === undefined) {
+    console.log("[ERROR] Pesanan tidak ditemukan.");
     return;
   }
 
-  console.log(`\n✅ Ditemukan ${results.length} pesanan yang cocok:`);
-  console.table(results);
+  console.log("\n✅ Pesanan ditemukan!");
+  console.table([foundOrder]);
 }
 
-// [6] SUMMARY - Ringkasan & Statistik
-export function showSummary(): void {
-  console.log('\n--------------------------------------------------');
-  console.log('       --- RINGKASAN & STATISTIK LAUNDRY ---      ');
-  console.log('--------------------------------------------------');
+// RINGKASAN
+function displayOrderSummary(): void {
+  console.log("\n--- RINGKASAN DATA LAUNDRY ---");
 
+  const completedOrders = laundryOrders.filter(
+    (order) => order.status === "Selesai"
+  );
+
+  const waitingOrders = laundryOrders.filter(
+    (order) => order.status === "Menunggu"
+  );
+
+  const totalOrders = laundryOrders.length;
   let totalRevenue = 0;
-  let totalWeight = 0;
-  let completedCount = 0;
 
-  for (let i = 0; i < laundryOrders.length; i++) {
-    totalRevenue += laundryOrders[i].totalPrice;
-    totalWeight += laundryOrders[i].weightKg;
-    if (laundryOrders[i].status === 'Selesai' || laundryOrders[i].status === 'Diambil') {
-      completedCount++;
-    }
+  for (const order of laundryOrders) {
+    totalRevenue += order.totalPrice;
   }
 
-  console.log(`Total Pesanan   : ${laundryOrders.length} transaksi`);
-  console.log(`Pesanan Selesai : ${completedCount} transaksi`);
-  console.log(`Total Berat     : ${totalWeight} kg`);
-  console.log(`Total Pendapatan: ${formatRupiah(totalRevenue)}`);
+  console.log(`Jumlah pesanan terdaftar : ${totalOrders}`);
+  console.log(`Pesanan menunggu         : ${waitingOrders.length}`);
+  console.log(`Pesanan selesai          : ${completedOrders.length}`);
+  console.log(
+    `Total pendapatan         : Rp${totalRevenue.toLocaleString("id-ID")}`
+  );
 }
 
-// ============================================================================
-// 4. LOOP MENU UTAMA (0 - 6)
-// ============================================================================
-
-function mainMenu(): void {
+// MAIN MENU
+function runMainMenu(): void {
   let isRunning = true;
 
   while (isRunning) {
-    console.log('\n==================================================');
-    console.log('           APLIKASI LAUNDRY BILLING CLI           ');
-    console.log('==================================================');
-    console.log('1. Create    - Tambah Pesanan Laundry');
-    console.log('2. Read      - Lihat Data Pesanan');
-    console.log('3. Update    - Perbarui Data Pesanan');
-    console.log('4. Delete    - Hapus Data Pesanan');
-    console.log('5. Search    - Cari Data Pesanan');
-    console.log('6. Ringkasan - Lihat Status & Statistik');
-    console.log('0. Exit      - Keluar dari Aplikasi');
-    console.log('==================================================');
+    console.log("\n========================================");
+    console.log("      APLIKASI LAUNDRY BILLING CLI      ");
+    console.log("========================================");
+    console.log("1. Create  - Tambah Pesanan Laundry");
+    console.log("2. Read    - Lihat Data Pesanan");
+    console.log("3. Update  - Perbarui Data Pesanan");
+    console.log("4. Delete  - Hapus Data Pesanan");
+    console.log("5. Search  - Cari Data Pesanan");
+    console.log("6. Ringkasan - Lihat Status & Statistik");
+    console.log("0. Exit    - Keluar dari Aplikasi");
+    console.log("========================================");
 
-    const choice = readlineSync.question('Pilih menu (0-6): ').trim();
+    const choice = readlineSync.question("Pilih menu (0-6): ").trim();
 
     switch (choice) {
-      case '1':
-        createLaundryOrder();
+      case "1":
+        createOrder();
         break;
-      case '2':
-        showLaundryOrders();
+      case "2":
+        readOrders();
         break;
-      case '3':
-        updateLaundryOrder();
+      case "3":
+        updateOrder();
         break;
-      case '4':
-        deleteLaundryOrder();
+      case "4":
+        deleteOrder();
         break;
-      case '5':
-        searchLaundryOrders();
+      case "5":
+        searchOrders();
         break;
-      case '6':
-        showSummary();
+      case "6":
+        displayOrderSummary();
         break;
-      case '0':
-        console.log('\nTerima kasih telah menggunakan Aplikasi Laundry Billing CLI!');
+      case "0":
+        console.log(
+          "\nTerima kasih telah menggunakan aplikasi LAUNDRY. Sampai jumpa!"
+        );
         isRunning = false;
         break;
       default:
-        console.log('\n[ERROR] Pilihan menu tidak valid. Silakan masukkan angka 0 sampai 6.');
+        console.log(
+          "\n[ERROR] Pilihan menu tidak valid. Silakan masukkan angka 0 sampai 6."
+        );
         break;
     }
   }
 }
 
-mainMenu();
+runMainMenu();
