@@ -7,6 +7,10 @@ interface LaundryOrder {
   serviceType: string;
   weightKg: number;
   pricePerKg: number;
+  paymentMethod: PaymentMethod;
+  paymentFee: number;
+  subtotal: number;
+  discount: number;
   totalPrice: number;
   status: string;
   paymentMethod?: string;
@@ -186,6 +190,10 @@ function createOrder(): void {
     serviceType,
     weightKg,
     pricePerKg,
+    paymentMethod,
+    paymentFee,
+    subtotal,
+    discount,
     totalPrice,
     status: "Menunggu",
     paymentMethod,
