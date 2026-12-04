@@ -335,8 +335,22 @@ export function deleteLaundryOrder(): void {
     (order) => order.id.toLowerCase() === idInput.toLowerCase()
   );
 
-  if (orderIndex === -1) {
-    console.log(`❌ Pesanan dengan ID "${idInput}" tidak ditemukan.`);
+// UPDATE
+function updateOrder(): void {
+  console.log("\n--- UPDATE PESANAN LAUNDRY ---");
+
+  const id = promptNonEmptyText("Masukkan ID Pesanan: ").toUpperCase();
+  const index = laundryOrders.findIndex((order) => order.id === id);
+
+  if (index === -1) {
+    console.log("[ERROR] Pesanan tidak ditemukan.");
+    return;
+  }
+
+  const order = laundryOrders[index];
+
+  if (order === undefined) {
+    console.log("[ERROR] Data pesanan tidak tersedia.");
     return;
   }
 
