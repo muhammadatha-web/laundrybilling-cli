@@ -8,10 +8,6 @@ interface LaundryOrder {
   serviceType: string;
   weightKg: number;
   pricePerKg: number;
-  paymentMethod: PaymentMethod;
-  paymentFee: number;
-  subtotal: number;
-  discount: number;
   totalPrice: number;
   status: string;
   paymentMethod?: string;
@@ -206,25 +202,21 @@ function createOrder(): void {
   const id = `ORD-${String(nextOrderNumber).padStart(3, "0")}`;
 
   const newOrder: LaundryOrder = {
-    id,
-    customerName,
-    serviceType,
-    weightKg,
-    pricePerKg,
-    paymentMethod,
-    paymentFee,
-    subtotal,
-    discount,
-    totalPrice,
-    status: "Menunggu",
-    paymentMethod,
-    paymentMethodFee,
-    subtotal,
-    discount,
-    paymentAmount,
-    change,
-    isPaid,
-  };
+  id,
+  customerName,
+  serviceType,
+  weightKg,
+  pricePerKg,
+  totalPrice,
+  status: "Menunggu",
+  paymentMethod,
+  paymentMethodFee,
+  subtotal,
+  discount,
+  paymentAmount,
+  change,
+  isPaid,
+};
 
   laundryOrders.push(newOrder);
   nextOrderNumber++;
